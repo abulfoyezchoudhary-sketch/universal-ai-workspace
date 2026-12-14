@@ -11,7 +11,7 @@ let mainWindow = null;
 
 function isBackendAlive() {
   return new Promise((resolve) => {
-    const req = http.get(`${BACKEND_URL}/api/system/status`, (res) => {
+    const req = http.get(`${BACKEND_URL}/api/health`, (res) => {
       res.resume();
       resolve(res.statusCode === 200);
     });

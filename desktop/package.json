@@ -1,6 +1,6 @@
 {
   "name": "universal-autonomous-ai-desktop-workspace",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Universal Autonomous AI Desktop Workspace — Distributable Standalone Desktop Software",
   "main": "main.js",
   "scripts": {

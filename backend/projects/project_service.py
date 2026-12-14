@@ -154,7 +154,7 @@ class ProjectMediaService:
             "yuv420p",
             str(out_valid),
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True)
+        res = subprocess.run(cmd, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if res.returncode != 0:
             raise RuntimeError(f"FFmpeg processing failed: {res.stderr.strip()}")
         meta = self.probe_media(out_valid)

@@ -30,31 +30,68 @@ def _find_free_port() -> int:
         return int(s.getsockname()[1])
 
 
-def detect_installed_browsers() -> List[Dict[str, str]]:
-    """Detect real installed browsers and their versions on the current OS."""
+_BROWSER_CACHE: Optional[List[Dict[str, str]]] = None
+
+
+def detect_installed_browsers(force_refresh: bool = False) -> List[Dict[str, str]]:
+    """Detect real installed browsers cleanly without spawning visible Windows popups."""
+    global _BROWSER_CACHE
+    if _BROWSER_CACHE is not None and not force_refresh:
+        return _BROWSER_CACHE
+
+    import sys
     candidates = [
         ("chromium", ["chromium", "chromium-browser"]),
-        ("chrome", ["google-chrome", "chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"]),
-        ("edge", ["microsoft-edge", "msedge", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]),
+        (
+            "chrome",
+            [
+                "google-chrome",
+                "chrome",
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            ],
+        ),
+        (
+            "edge",
+            [
+                "microsoft-edge",
+                "msedge",
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            ],
+        ),
         ("firefox", ["firefox", r"C:\Program Files\Mozilla Firefox\firefox.exe"]),
-        ("brave", ["brave-browser", "brave"]),
+        ("brave", ["brave-browser", "brave", r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"]),
     ]
     found: List[Dict[str, str]] = []
     seen_paths = set()
+    no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
     for btype, names in candidates:
         for name in names:
             path = shutil.which(name) or (name if os.path.exists(name) else None)
             if path and path not in seen_paths:
                 seen_paths.add(path)
-                ver = "unknown"
-                try:
-                    res = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=4)
-                    if res.returncode == 0 and res.stdout.strip():
-                        ver = res.stdout.strip().splitlines()[0]
-                except Exception:
-                    pass
+                ver = "installed"
+                # On Windows, running chrome.exe/msedge.exe --version launches a browser window!
+                # Only probe --version on non-Windows OSes.
+                if sys.platform != "win32":
+                    try:
+                        res = subprocess.run(
+                            [path, "--version"],
+                            capture_output=True,
+                            text=True,
+                            timeout=3,
+                            creationflags=no_win,
+                        )
+                        if res.returncode == 0 and res.stdout.strip():
+                            ver = res.stdout.strip().splitlines()[0]
+                    except Exception:
+                        pass
                 found.append({"browser_type": btype, "executable_path": path, "version": ver})
                 break
+
+    _BROWSER_CACHE = found
     return found
 
 

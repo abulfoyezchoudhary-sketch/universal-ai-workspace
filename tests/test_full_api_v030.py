@@ -16,9 +16,11 @@ from backend.api.server import app
 def run_all() -> None:
     passed = 0
     with TestClient(app) as client:
+        # 0. Instant health check
+        assert client.get("/api/health").status_code == 200
         # 1. System status
         r = client.get("/api/system/status")
-        assert r.status_code == 200 and r.json()["version"] == "0.3.0", r.text
+        assert r.status_code == 200 and r.json()["version"] == "0.3.1", r.text
         passed += 1
         print("[PASS] GET /api/system/status (v0.3.0)")
 

@@ -195,7 +195,7 @@ async def lifespan(_app: FastAPI):
     await browser_mgr.close_all()
 
 
-app = FastAPI(title="Universal Autonomous AI Desktop Workspace", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Universal Autonomous AI Desktop Workspace", version="0.3.1", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -255,11 +255,16 @@ class PlanReq(BaseModel):
     portal_url: str
 
 
+@app.get("/api/health")
+async def health_check():
+    return {"ok": True, "version": "0.3.1"}
+
+
 @app.get("/api/system/status")
 async def system_status():
     return {
         "status": "ok",
-        "version": "0.3.0",
+        "version": "0.3.1",
         "packaged": bool(getattr(sys, "frozen", False)),
         "emergency_stop": policy.emergency_stop_active,
         "installed_browsers": detect_installed_browsers(),
@@ -447,7 +452,7 @@ async def api_desktop_launch(req: DesktopLaunchReq):
             if not exe.exists():
                 raise HTTPException(status_code=404, detail=f"Executable not found: {req.executable_path}")
             proc = subprocess.Popen([str(exe), *req.args], cwd=str(WORKSPACE_SCOPE))
-            desktop_svc._managed_processes[proc.pid] = proc
+            desktop_svc.active_processes[str(proc.pid)] = proc
             return {"pid": proc.pid, "executable": str(exe), "status": "launched"}
         raise HTTPException(status_code=400, detail="Provide application_id or executable_path")
     except HTTPException:

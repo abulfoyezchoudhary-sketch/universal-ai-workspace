@@ -22,11 +22,15 @@ class DesktopControlService:
         self.policy = policy
         self.active_processes: Dict[str, subprocess.Popen] = {}
 
-    def discover_applications(self) -> List[ApplicationDefinition]:
+    def discover_applications(self, force_refresh: bool = False) -> List[ApplicationDefinition]:
+        if hasattr(self, "_apps_cache") and self._apps_cache is not None and not force_refresh:
+            return self._apps_cache
+
+        import sys
         now = datetime.now(timezone.utc).isoformat()
         specs = [
             ("ffmpeg", "FFmpeg Media Engine", ["ffmpeg"], "cli", ["media.inspect", "media.convert", "media.assemble"], "CLI media processing only; not a visual NLE."),
-            ("chromium", "Chromium Browser", ["chromium", "chromium-browser", "google-chrome"], "browser_controlled", ["browser.navigate", "browser.interact", "browser.screenshot"], "Requires user login in isolated profile."),
+            ("chromium", "Chromium Browser", ["chromium", "chromium-browser", "google-chrome", "chrome"], "browser_controlled", ["browser.navigate", "browser.interact", "browser.screenshot"], "Requires user login in isolated profile."),
             ("python3", "Python Runtime", ["python3", "python"], "cli", ["code.test", "script.run"], "Sandboxed to approved project directory."),
             ("node", "Node.js Runtime", ["node"], "cli", ["code.build", "frontend.dev"], "Sandboxed to approved project directory."),
             ("git", "Git Version Control", ["git"], "cli", ["repo.inspect", "repo.diff"], "Read-only by default unless approved."),
@@ -34,6 +38,7 @@ class DesktopControlService:
             ("vscode", "Visual Studio Code", ["code"], "cli", ["editor.open"], "Requires VS Code CLI on PATH."),
         ]
         found: List[ApplicationDefinition] = []
+        no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         for app_id, name, bins, adapter, caps, lim in specs:
             exe = ""
             for b in bins:
@@ -44,14 +49,22 @@ class DesktopControlService:
             ver = "not_installed"
             if exe:
                 ver = "installed"
-                try:
-                    flag = "-version" if app_id == "ffmpeg" else "--version"
-                    res = subprocess.run([exe, flag], capture_output=True, text=True, timeout=3)
-                    line = (res.stdout or res.stderr).strip().splitlines()[0]
-                    if line:
-                        ver = line[:90]
-                except Exception:
-                    pass
+                # On Windows, never spawn subprocesses during passive discovery (prevents CMD/Node/Chrome popups)
+                if sys.platform != "win32":
+                    try:
+                        flag = "-version" if app_id == "ffmpeg" else "--version"
+                        res = subprocess.run(
+                            [exe, flag],
+                            capture_output=True,
+                            text=True,
+                            timeout=3,
+                            creationflags=no_win,
+                        )
+                        line = (res.stdout or res.stderr).strip().splitlines()[0]
+                        if line:
+                            ver = line[:90]
+                    except Exception:
+                        pass
             found.append(
                 ApplicationDefinition(
                     application_id=app_id,
@@ -66,6 +79,7 @@ class DesktopControlService:
                     last_verified_at=now,
                 )
             )
+        self._apps_cache = found
         return found
 
     def launch_controlled_app(
