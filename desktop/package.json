@@ -1,0 +1,59 @@
+{
+  "name": "universal-autonomous-ai-desktop-workspace",
+  "version": "0.3.0",
+  "description": "Universal Autonomous AI Desktop Workspace — Distributable Standalone Desktop Software",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-builder --win nsis --x64",
+    "package:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.rivalogstudio.universal-ai-workspace",
+    "productName": "Universal AI Workspace",
+    "directories": {
+      "output": "../dist-installers"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend_dist/backend-server.exe",
+        "to": "backend-server.exe"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend_dist"
+      },
+      {
+        "from": "assets/app_icon.ico",
+        "to": "app_icon.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/app_icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Universal AI Workspace",
+      "installerIcon": "assets/app_icon.ico",
+      "uninstallerIcon": "assets/app_icon.ico"
+    }
+  }
+}
